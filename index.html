@@ -316,6 +316,10 @@ const mem={};
 const ttl=p=>p.startsWith('/constants/')?7*864e5:p==='/proPlayers'?864e5:p==='/heroStats'||p.startsWith('/explorer?sql=WITH')?6*36e5:p.startsWith('/heroes/')?36e5:6e5;
 let blocked=0; // после 429 минуту не отправляем новые запросы, чтобы не продлевать блокировку
 const load429=async p=>{
+  // общие данные героев сначала берём из репозитория, чтобы не тратить лимит OpenDota
+  if(location.hostname.endsWith('.github.io')&&['/heroStats','/constants/heroes','/constants/items','/proPlayers'].includes(p)){
+    try{const r=await fetch('https://raw.githubusercontent.com/'+location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]+'/main/data/'+p.split('/').pop()+'.json',{cache:'no-cache'});if(r.ok)return await r.json()}catch{}
+  }
   for(let i=0;i<2;i++){
     if(Date.now()<blocked)break;
     const r=await fetch(API+p,{signal:AbortSignal.timeout(30000)});
