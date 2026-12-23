@@ -575,11 +575,18 @@ async function openHero(id){
   });
   part('vs',async()=>{
     // wins в ответе: победы выбранного героя против соперника
-    const all=(await once(`/heroes/${id}/matchups`)).filter(x=>h[x.hero_id]&&x.games_played>=10);
+    // про-матчи за последние 365 дней; если запрос не прошёл, берём короткую выборку
+    const from=Math.floor(Date.now()/864e5-365)*86400;
+    const q=`WITH g AS (SELECT pm.match_id, pm.player_slot<128 AS side, (pm.player_slot<128)=m.radiant_win AS win FROM player_matches pm JOIN matches m ON m.match_id=pm.match_id WHERE pm.hero_id=${+id} AND m.start_time>${from}) SELECT o.hero_id, COUNT(*) AS games_played, SUM(CASE WHEN g.win THEN 1 ELSE 0 END) AS wins FROM g JOIN player_matches o ON o.match_id=g.match_id AND (o.player_slot<128)<>g.side GROUP BY o.hero_id`;
+    let data,long=true;
+    try{const d=await once('/explorer?sql='+encodeURIComponent(q));if(d.err||!d.rows?.length)throw 0;
+      data=d.rows.map(x=>({hero_id:+x.hero_id,games_played:+x.games_played,wins:+x.wins}))}
+    catch(e){if(e.message==='429')throw e;long=false;data=await once(`/heroes/${id}/matchups`)}
+    const all=data.filter(x=>h[x.hero_id]&&x.games_played>=(long?30:10));
     const score=x=>(x.wins+5)/(x.games_played+10); // чтобы малые выборки не всплывали наверх
     const side=(title,list)=>`<div><p><b>${title}</b></p>${list.length?table(['Соперник','Игр',`Винрейт ${esc(me.localized_name)}`],list.map(x=>`<tr><td>${hero(x.hero_id)}</td><td>${x.games_played}</td><td>${pct(x.wins,x.games_played)}</td></tr>`)):'Мало данных'}</div>`;
     const sorted=[...all].sort((a,b)=>score(a)-score(b));
-    return `<div class="two">${side('Контрят этого героя',sorted.filter(x=>score(x)<.5).slice(0,6))}${side('Кого он контрит',sorted.filter(x=>score(x)>.5).reverse().slice(0,6))}</div>`;
+    return `<p class="hint">${long?'Про-матчи за последние 365 дней':'Только недавние про-матчи, выборка маленькая'}</p><div class="two">${side('Контрят этого героя',sorted.filter(x=>score(x)<.5).slice(0,6))}${side('Кого он контрит',sorted.filter(x=>score(x)>.5).reverse().slice(0,6))}</div>`;
   });
   const best=(async()=>{
     const [list,pros]=await Promise.all([once(`/heroes/${id}/matches`),once('/proPlayers').catch(()=>[])]);
