@@ -716,7 +716,7 @@ views.top=async function(){
   const load=async()=>{
     const box=$('board'),reg=$('region').value;box.innerHTML='<p>Загружаю…</p>';
     try{
-      const [d,list]=await Promise.all([fetch('/webapi/ILeaderboard/GetDivisionLeaderboard/v0001?leaderboard=0&division='+reg).then(r=>{if(!r.ok)throw 0;return r.json()}),
+      const [d,list]=await Promise.all([fetch('leaderboard/'+reg+'.json',{cache:'no-cache'}).then(r=>r.ok?r:fetch('/webapi/ILeaderboard/GetDivisionLeaderboard/v0001?leaderboard=0&division='+reg)).then(r=>{if(!r.ok)throw 0;return r.json()}),
         pros=pros||await get('/proPlayers').catch(()=>null)]);
       const low=v=>String(v||'').toLowerCase();
       // Valve не отдаёт ID игроков: сопоставляем с про-базой по нику и команде или стране, только если совпадение одно
@@ -724,7 +724,7 @@ views.top=async function(){
       if($('region')?.value!==reg)return;
       box.innerHTML=table(['Место','Игрок','Команда','Страна'],d.leaderboard.slice(0,100).map(x=>{const p=find(x);
         return `<tr><td>${+x.rank}</td><td><button class="pl" data-nick="${esc(x.name)}"${p?` data-acc="${+p.account_id}"`:''}>${p?.avatarfull?`<img loading="lazy" src="${esc(p.avatarfull)}" alt="">`:`<i>${esc([...String(x.name||'?')][0].toUpperCase())}</i>`}${esc(x.name)}</button></td><td>${esc(p?.team_name||x.team_tag||'—')}</td><td>${esc((x.country||'').toUpperCase())}</td></tr>`}));
-    }catch{box.innerHTML='<p>Не удалось загрузить таблицу. Запустите сайт через <b>node server.js</b> или откройте <a target="_blank" href="https://www.dota2.com/leaderboards">топ на dota2.com</a>.</p>'}
+    }catch{box.innerHTML='<p>Не удалось загрузить таблицу. Попробуйте позже или откройте <a target="_blank" href="https://www.dota2.com/leaderboards">топ на dota2.com</a>.</p>'}
   };
   $('region').onchange=load;load();
 };
