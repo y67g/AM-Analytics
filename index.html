@@ -716,7 +716,7 @@ views.top=async function(){
   const load=async()=>{
     const box=$('board'),reg=$('region').value;box.innerHTML='<p>Загружаю…</p>';
     try{
-      const [d,list]=await Promise.all([fetch('leaderboard/'+reg+'.json',{cache:'no-cache'}).then(r=>r.ok?r:fetch('/webapi/ILeaderboard/GetDivisionLeaderboard/v0001?leaderboard=0&division='+reg)).then(r=>{if(!r.ok)throw 0;return r.json()}),
+      const [d,list]=await Promise.all([fetch((location.hostname.endsWith('.github.io')?'https://raw.githubusercontent.com/'+location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]+'/main/':'')+'leaderboard/'+reg+'.json',{cache:'no-cache'}).then(r=>r.ok?r:fetch('/webapi/ILeaderboard/GetDivisionLeaderboard/v0001?leaderboard=0&division='+reg)).then(r=>{if(!r.ok)throw 0;return r.json()}),
         pros=pros||await get('/proPlayers').catch(()=>null)]);
       const low=v=>String(v||'').toLowerCase();
       // Valve не отдаёт ID игроков: сопоставляем с про-базой по нику и команде или стране, только если совпадение одно
